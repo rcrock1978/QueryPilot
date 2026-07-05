@@ -30,7 +30,7 @@
     "d3-shape": "^3.2.0",
     "clsx": "^2.1.0",
     "zod": "^3.23.0",
-    "date-fns": "^3.6.0"
+    "date-fns": "^4.4.0"
   },
   "devDependencies": {
     "@types/react": "^18.3.0",
