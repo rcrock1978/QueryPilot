@@ -1,0 +1,10 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "dotnet": {
+    "formatOnSave": true,
+    "analyzers": {
+      "stylecop": true,
+      "roslynator": true
+    }
+  }
+}

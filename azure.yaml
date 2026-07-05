@@ -1,0 +1,25 @@
+name: azd-init
+metadata:
+  template: azd-init@1.5.0
+requiredVersions:
+  - ">= 1.5.0"
+services:
+  api:
+    project: src/Api/QueryPilot.Api
+    language: dotnet
+    host: containerapp
+    docker:
+      remoteBuild: true
+  agent:
+    project: src/AI/QueryPilot.Agent
+    language: python
+    host: containerapp
+    docker:
+      remoteBuild: true
+  web:
+    project: src/Api/QueryPilot.Web
+    language: js
+    host: staticwebapp
+infra:
+  provider: terraform
+  path: infra/terraform/subscription

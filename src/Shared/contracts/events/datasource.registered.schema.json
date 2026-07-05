@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.querypilot.example/v1/datasource.registered.json",
+  "title": "Datasource Registered",
+  "type": "object",
+  "required": ["datasource_id", "engine", "actor_user_id"],
+  "properties": {
+    "datasource_id": { "type": "string", "format": "uuid" },
+    "engine": { "type": "string", "enum": ["postgres", "snowflake", "bigquery", "sqlserver"] },
+    "actor_user_id": { "type": "string", "format": "uuid" }
+  },
+  "additionalProperties": false
+}

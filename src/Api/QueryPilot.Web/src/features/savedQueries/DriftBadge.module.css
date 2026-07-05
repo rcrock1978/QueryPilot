@@ -1,0 +1,11 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  background: rgb(var(--qp-warn) / 0.15);
+  color: rgb(var(--qp-warn));
+  font-size: 0.75rem;
+  font-weight: 600;
+}

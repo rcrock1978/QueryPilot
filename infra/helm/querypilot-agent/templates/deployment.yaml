@@ -1,0 +1,40 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: querypilot-agent
+  labels: { app: querypilot-agent }
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: querypilot-agent }
+  template:
+    metadata:
+      labels: { app: querypilot-agent }
+      annotations:
+        prometheus.io/scrape: "true"
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+      containers:
+        - name: agent
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: grpc
+              containerPort: 5181
+          envFrom:
+            - secretRef: { name: querypilot-agent-secrets }
+          resources:
+            requests: { cpu: 500m, memory: 1Gi }
+            limits: { cpu: 2000m, memory: 4Gi }
+          livenessProbe:
+            tcpSocket: { port: grpc }
+            periodSeconds: 10
+          readinessProbe:
+            tcpSocket: { port: grpc }
+            periodSeconds: 5
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }

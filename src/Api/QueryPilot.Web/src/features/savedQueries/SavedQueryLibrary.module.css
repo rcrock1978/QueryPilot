@@ -1,0 +1,54 @@
+.layout {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  gap: 1.5rem;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.list button {
+  width: 100%;
+  text-align: left;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: var(--qp-radius);
+  color: rgb(var(--qp-fg));
+}
+
+.list button:hover {
+  background: rgb(var(--qp-bg-elev));
+}
+
+.selected {
+  background: rgb(var(--qp-accent) / 0.12) !important;
+  border-color: rgb(var(--qp-accent)) !important;
+}
+
+.list button p {
+  margin: 0.25rem 0 0;
+  color: rgb(var(--qp-fg-muted));
+  font-size: 0.8125rem;
+}
+
+.detail {
+  background: rgb(var(--qp-bg-elev));
+  border: 1px solid rgb(var(--qp-border));
+  border-radius: var(--qp-radius);
+  padding: 1rem;
+}
+
+.detail pre {
+  background: rgb(var(--qp-bg));
+  padding: 0.75rem;
+  border: 1px solid rgb(var(--qp-border));
+  border-radius: var(--qp-radius);
+  overflow-x: auto;
+}

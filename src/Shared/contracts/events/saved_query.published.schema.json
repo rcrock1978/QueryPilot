@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.querypilot.example/v1/saved_query.published.json",
+  "title": "Saved Query Published",
+  "type": "object",
+  "required": [
+    "saved_query_id",
+    "name",
+    "datasource_id",
+    "revision_id",
+    "revision_number",
+    "owner_user_id"
+  ],
+  "properties": {
+    "saved_query_id": { "type": "string", "format": "uuid" },
+    "name": { "type": "string" },
+    "datasource_id": { "type": "string", "format": "uuid" },
+    "revision_id": { "type": "string", "format": "uuid" },
+    "revision_number": { "type": "integer", "minimum": 1 },
+    "owner_user_id": { "type": "string", "format": "uuid" },
+    "parameter_count": { "type": "integer", "minimum": 0 }
+  },
+  "additionalProperties": false
+}

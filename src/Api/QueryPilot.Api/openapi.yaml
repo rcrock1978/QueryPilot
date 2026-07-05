@@ -1,0 +1,1008 @@
+openapi: 3.1.0
+info:
+  title: QueryPilot API
+  version: 1.0.0
+  description: |
+    Public REST surface for the QueryPilot NL-to-SQL Copilot.
+    See `specs/001-nl2sql-copilot/contracts/api.md` for the normative contract.
+  contact:
+    name: QueryPilot
+  license:
+    name: Proprietary
+
+servers:
+  - url: https://api.querypilot.example/v1
+    description: Production
+  - url: http://localhost:5180/v1
+    description: Local development (Aspire)
+
+security:
+  - oidc: []
+
+tags:
+  - name: Datasources
+  - name: Queries
+  - name: Saved queries
+  - name: Access policies
+  - name: Audit log
+  - name: Tenants
+  - name: Schemas
+
+paths:
+  /datasources:
+    get:
+      tags: [Datasources]
+      summary: List datasources
+      operationId: listDatasources
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+        - in: query
+          name: status
+          schema: { type: string, enum: [active, disconnected, disabled] }
+        - in: query
+          name: engine
+          schema: { type: string, enum: [postgres, snowflake, bigquery, sqlserver] }
+        - in: query
+          name: q
+          schema: { type: string }
+      responses:
+        '200':
+          description: Page of datasources
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DatasourcePage' }
+    post:
+      tags: [Datasources]
+      summary: Register a datasource
+      operationId: createDatasource
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateDatasourceRequest' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Datasource' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Validation' }
+        '502': { $ref: '#/components/responses/BadGateway' }
+
+  /datasources/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Datasources]
+      summary: Get a datasource
+      operationId: getDatasource
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Datasource' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Datasources]
+      summary: Soft-disable a datasource
+      operationId: deleteDatasource
+      responses:
+        '204': { description: No content }
+
+  /datasources/{id}/rotate-credentials:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Datasources]
+      summary: Rotate datasource credentials
+      operationId: rotateDatasourceCredentials
+      responses:
+        '200':
+          description: Rotated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Datasource' }
+
+  /datasources/{id}/schema:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Schemas]
+      summary: Fetch the most recent schema metadata snapshot
+      operationId: getDatasourceSchema
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SchemaMetadata' }
+
+  /datasources/{id}/schema/drift:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Schemas]
+      summary: Get the diff between the most recent two schema snapshots
+      operationId: getDatasourceSchemaDrift
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SchemaDrift' }
+
+  /queries:
+    post:
+      tags: [Queries]
+      summary: Submit a natural-language question
+      operationId: createQuery
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateQueryRequest' }
+      responses:
+        '200':
+          description: Query accepted
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/QueryResponse' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Validation' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /queries/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Queries]
+      summary: Get the latest state of a query
+      operationId: getQuery
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/QueryResponse' }
+
+  /queries/{id}/clarify:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Queries]
+      summary: Submit the answer to a disambiguation prompt
+      operationId: clarifyQuery
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ClarifyRequest' }
+      responses:
+        '200':
+          description: Generated response
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/QueryResponse' }
+
+  /queries/{id}/validate:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Queries]
+      summary: Validate a generated query without executing it
+      operationId: validateQuery
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValidationResponse' }
+
+  /queries/{id}/execute:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Queries]
+      summary: Execute a generated query
+      operationId: executeQuery
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ExecuteRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ExecutionResponse' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '504': { $ref: '#/components/responses/GatewayTimeout' }
+
+  /saved-queries:
+    get:
+      tags: [Saved queries]
+      summary: List saved queries
+      operationId: listSavedQueries
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+        - in: query
+          name: datasource_id
+          schema: { type: string, format: uuid }
+        - in: query
+          name: tag
+          schema: { type: string }
+        - in: query
+          name: q
+          schema: { type: string }
+      responses:
+        '200':
+          description: Page of saved queries
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SavedQueryPage' }
+    post:
+      tags: [Saved queries]
+      summary: Create a saved query
+      operationId: createSavedQuery
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateSavedQueryRequest' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SavedQuery' }
+
+  /saved-queries/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Saved queries]
+      summary: Get a saved query
+      operationId: getSavedQuery
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SavedQuery' }
+
+  /saved-queries/{id}/revisions:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Saved queries]
+      summary: List revisions
+      operationId: listSavedQueryRevisions
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/SavedQueryRevision' }
+    post:
+      tags: [Saved queries]
+      summary: Append a new immutable revision
+      operationId: addSavedQueryRevision
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateSavedQueryRevisionRequest' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SavedQueryRevision' }
+
+  /saved-queries/{id}/execute:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Saved queries]
+      summary: Execute the current revision
+      operationId: executeSavedQuery
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ExecuteRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ExecutionResponse' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /access-policies:
+    get:
+      tags: [Access policies]
+      summary: List access policies
+      operationId: listAccessPolicies
+      parameters:
+        - in: query
+          name: datasource_id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/AccessPolicy' }
+    post:
+      tags: [Access policies]
+      summary: Create an access policy
+      operationId: createAccessPolicy
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateAccessPolicyRequest' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AccessPolicy' }
+
+  /access-policies/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    patch:
+      tags: [Access policies]
+      summary: Update an access policy
+      operationId: updateAccessPolicy
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateAccessPolicyRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AccessPolicy' }
+    delete:
+      tags: [Access policies]
+      summary: Delete an access policy
+      operationId: deleteAccessPolicy
+      responses:
+        '204': { description: No content }
+
+  /audit-log:
+    get:
+      tags: [Audit log]
+      summary: Read the audit log
+      operationId: listAuditLog
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+        - in: query
+          name: actor_user_id
+          schema: { type: string, format: uuid }
+        - in: query
+          name: action
+          schema: { type: string }
+        - in: query
+          name: resource_type
+          schema: { type: string }
+        - in: query
+          name: resource_id
+          schema: { type: string, format: uuid }
+        - in: query
+          name: from
+          schema: { type: string, format: date-time }
+        - in: query
+          name: to
+          schema: { type: string, format: date-time }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuditLogPage' }
+
+  /tenants:
+    post:
+      tags: [Tenants]
+      summary: Create a tenant
+      operationId: createTenant
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateTenantRequest' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Tenant' }
+
+  /tenants/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Tenants]
+      summary: Get tenant metadata
+      operationId: getTenant
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Tenant' }
+
+  /tenants/{id}/members:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Tenants]
+      summary: Invite a user
+      operationId: inviteTenantMember
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InviteMemberRequest' }
+      responses:
+        '201': { description: Invitation sent }
+
+  /tenants/{id}/members/{userId}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+      - in: path
+        name: userId
+        required: true
+        schema: { type: string, format: uuid }
+    patch:
+      tags: [Tenants]
+      summary: Change a member's role
+      operationId: changeTenantMemberRole
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ChangeMemberRoleRequest' }
+      responses:
+        '200': { description: OK }
+
+components:
+  securitySchemes:
+    oidc:
+      type: oauth2
+      flows:
+        clientCredentials:
+          tokenUrl: https://login.microsoftonline.com/{tenant}/oauth2/v2.0/token
+          scopes:
+            api://querypilot: default
+        authorizationCode:
+          authorizationUrl: https://login.microsoftonline.com/{tenant}/oauth2/v2.0/authorize
+          tokenUrl: https://login.microsoftonline.com/{tenant}/oauth2/v2.0/token
+          scopes:
+            api://querypilot: default
+
+  parameters:
+    Id:
+      in: path
+      name: id
+      required: true
+      schema: { type: string, format: uuid }
+    Cursor:
+      in: query
+      name: cursor
+      schema: { type: string }
+    Limit:
+      in: query
+      name: limit
+      schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
+
+  responses:
+    NotFound:
+      description: Not found
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Conflict:
+      description: Conflict
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Validation:
+      description: Validation failed
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Forbidden:
+      description: Forbidden
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    RateLimited:
+      description: Rate limited
+      headers:
+        Retry-After:
+          schema: { type: integer, description: Seconds until retry }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    BadGateway:
+      description: Upstream failure
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    ServiceUnavailable:
+      description: Service unavailable
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    GatewayTimeout:
+      description: Gateway timeout
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+
+  schemas:
+    Problem:
+      type: object
+      required: [type, title, status]
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string }
+        errors:
+          type: array
+          items:
+            type: object
+            required: [field, code]
+            properties:
+              field: { type: string }
+              code: { type: string }
+              message: { type: string }
+
+    Tenant:
+      type: object
+      required: [id, name, slug, status, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        slug: { type: string, pattern: '^[a-z0-9](-?[a-z0-9]){1,38}$' }
+        status: { type: string, enum: [active, suspended] }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    CreateTenantRequest:
+      type: object
+      required: [name, slug]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+        slug: { type: string, pattern: '^[a-z0-9](-?[a-z0-9]){1,38}$' }
+
+    InviteMemberRequest:
+      type: object
+      required: [email, role]
+      properties:
+        email: { type: string, format: email }
+        role: { type: string, enum: [Reader, Analyst, Author, Admin, TenantOwner] }
+
+    ChangeMemberRoleRequest:
+      type: object
+      required: [role]
+      properties:
+        role: { type: string, enum: [Reader, Analyst, Author, Admin, TenantOwner] }
+
+    Datasource:
+      type: object
+      required:
+        [id, tenant_id, name, engine, credential_ref, status, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        tenant_id: { type: string, format: uuid }
+        name: { type: string }
+        engine: { type: string, enum: [postgres, snowflake, bigquery, sqlserver] }
+        host: { type: string, nullable: true }
+        port: { type: integer, nullable: true }
+        database_name: { type: string, nullable: true }
+        credential_ref: { type: string }
+        status: { type: string, enum: [active, disconnected, disabled] }
+        schema_ingested_at: { type: string, format: date-time, nullable: true }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    DatasourcePage:
+      type: object
+      required: [items, has_more]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Datasource' }
+        next_cursor: { type: string, nullable: true }
+        has_more: { type: boolean }
+
+    CreateDatasourceRequest:
+      type: object
+      required: [name, engine, credentials]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+        engine: { type: string, enum: [postgres, snowflake, bigquery, sqlserver] }
+        host: { type: string }
+        port: { type: integer, minimum: 1, maximum: 65535 }
+        database_name: { type: string }
+        credentials:
+          type: object
+          required: [user, password]
+          properties:
+            user: { type: string }
+            password: { type: string, format: password }
+        tags:
+          type: array
+          items: { type: string }
+
+    SchemaMetadata:
+      type: object
+      required: [id, datasource_id, ingested_at, table_count, column_count, tables]
+      properties:
+        id: { type: string, format: uuid }
+        datasource_id: { type: string, format: uuid }
+        ingested_at: { type: string, format: date-time }
+        table_count: { type: integer }
+        column_count: { type: integer }
+        content_hash: { type: string }
+        tables:
+          type: array
+          items: { $ref: '#/components/schemas/SchemaTable' }
+
+    SchemaTable:
+      type: object
+      required: [name, schema, columns]
+      properties:
+        name: { type: string }
+        schema: { type: string }
+        comment: { type: string, nullable: true }
+        columns:
+          type: array
+          items: { $ref: '#/components/schemas/SchemaColumn' }
+        foreign_keys:
+          type: array
+          items: { $ref: '#/components/schemas/ForeignKey' }
+
+    SchemaColumn:
+      type: object
+      required: [name, data_type, nullable, is_pii]
+      properties:
+        name: { type: string }
+        data_type: { type: string }
+        nullable: { type: boolean }
+        comment: { type: string, nullable: true }
+        is_pii: { type: boolean }
+        sample_values: { type: array, items: {} }
+
+    ForeignKey:
+      type: object
+      required: [columns, references_table, references_columns]
+      properties:
+        columns: { type: array, items: { type: string } }
+        references_table: { type: string }
+        references_columns: { type: array, items: { type: string } }
+
+    SchemaDrift:
+      type: object
+      required: [datasource_id, has_drift]
+      properties:
+        datasource_id: { type: string, format: uuid }
+        has_drift: { type: boolean }
+        previous_hash: { type: string, nullable: true }
+        current_hash: { type: string, nullable: true }
+        added_tables: { type: array, items: { type: string } }
+        removed_tables: { type: array, items: { type: string } }
+        modified_columns:
+          type: array
+          items:
+            type: object
+            properties:
+              table: { type: string }
+              column: { type: string }
+              change: { type: string }
+
+    CreateQueryRequest:
+      type: object
+      required: [datasource_id, question]
+      properties:
+        datasource_id: { type: string, format: uuid }
+        question: { type: string, minLength: 1, maxLength: 4096 }
+        conversation_id: { type: string, format: uuid }
+
+    ClarifyRequest:
+      type: object
+      required: [disambiguation_id, selected_option_key]
+      properties:
+        disambiguation_id: { type: string, format: uuid }
+        selected_option_key: { type: string }
+
+    QueryResponse:
+      type: object
+      required: [id, status]
+      properties:
+        id: { type: string, format: uuid }
+        status: { type: string, enum: [pending, clarifying, generated, executed, failed] }
+        generated_query: { $ref: '#/components/schemas/GeneratedQuery' }
+        disambiguation: { $ref: '#/components/schemas/DisambiguationPrompt' }
+        error: { $ref: '#/components/schemas/QueryError' }
+
+    GeneratedQuery:
+      type: object
+      required: [id, sql_text, explanation, confidence, validation_status]
+      properties:
+        id: { type: string, format: uuid }
+        sql_text: { type: string }
+        explanation: { type: string }
+        confidence: { type: number, minimum: 0, maximum: 1 }
+        grounding_citations:
+          type: array
+          items: { $ref: '#/components/schemas/Citation' }
+        validation_status: { type: string, enum: [passed, failed, skipped] }
+        validation_reasons: { type: array, items: { type: string } }
+
+    Citation:
+      type: object
+      required: [table]
+      properties:
+        table: { type: string }
+        column: { type: string }
+        row_id: { type: string }
+
+    DisambiguationPrompt:
+      type: object
+      required: [id, question, options]
+      properties:
+        id: { type: string, format: uuid }
+        question: { type: string }
+        options:
+          type: array
+          items: { $ref: '#/components/schemas/DisambiguationOption' }
+        candidate_interpretations:
+          type: array
+          items: { $ref: '#/components/schemas/Interpretation' }
+
+    DisambiguationOption:
+      type: object
+      required: [key, label]
+      properties:
+        key: { type: string }
+        label: { type: string }
+        rationale: { type: string }
+
+    Interpretation:
+      type: object
+      required: [key, sql_preview, confidence]
+      properties:
+        key: { type: string }
+        sql_preview: { type: string }
+        confidence: { type: number, minimum: 0, maximum: 1 }
+
+    QueryError:
+      type: object
+      required: [code, message]
+      properties:
+        code: { type: string }
+        message: { type: string }
+
+    ValidationResponse:
+      type: object
+      required: [validation_status]
+      properties:
+        validation_status: { type: string, enum: [passed, failed] }
+        validation_reasons: { type: array, items: { type: string } }
+        estimated_row_count: { type: integer }
+        estimated_cost_usd: { type: number }
+        dry_run_explain_plan: { type: string }
+
+    ExecuteRequest:
+      type: object
+      properties:
+        parameters:
+          type: object
+          additionalProperties: {}
+
+    ExecutionResponse:
+      type: object
+      required: [execution_id, columns, rows, row_count, duration_ms]
+      properties:
+        execution_id: { type: string, format: uuid }
+        columns:
+          type: array
+          items:
+            type: object
+            required: [name, type]
+            properties:
+              name: { type: string }
+              type: { type: string }
+        rows:
+          type: array
+          items: {}
+        row_count: { type: integer }
+        duration_ms: { type: integer }
+        explanation: { $ref: '#/components/schemas/Explanation' }
+
+    Explanation:
+      type: object
+      required: [summary]
+      properties:
+        summary: { type: string }
+        citations:
+          type: array
+          items:
+            type: object
+            properties:
+              row: { type: integer }
+              field: { type: string }
+              claim: { type: string }
+        chart_hint:
+          type: object
+          required: [type]
+          properties:
+            type: { type: string, enum: [bar, line, scatter, area, table] }
+            x: { type: string }
+            y: { type: string }
+            group_by: { type: string }
+
+    CreateSavedQueryRequest:
+      type: object
+      required: [name, datasource_id, sql_text]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+        description: { type: string }
+        datasource_id: { type: string, format: uuid }
+        sql_text: { type: string }
+        parameters:
+          type: array
+          items: { $ref: '#/components/schemas/QueryParameter' }
+        tags: { type: array, items: { type: string } }
+
+    CreateSavedQueryRevisionRequest:
+      type: object
+      required: [sql_text]
+      properties:
+        sql_text: { type: string }
+        parameters:
+          type: array
+          items: { $ref: '#/components/schemas/QueryParameter' }
+        change_note: { type: string }
+
+    QueryParameter:
+      type: object
+      required: [name, type, required]
+      properties:
+        name: { type: string }
+        type: { type: string, enum: [text, number, boolean, date, timestamp] }
+        default: {}
+        required: { type: boolean }
+
+    SavedQuery:
+      type: object
+      required: [id, tenant_id, name, datasource_id, owner_user_id, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        tenant_id: { type: string, format: uuid }
+        name: { type: string }
+        description: { type: string, nullable: true }
+        datasource_id: { type: string, format: uuid }
+        owner_user_id: { type: string, format: uuid }
+        current_revision: { $ref: '#/components/schemas/SavedQueryRevision' }
+        tags: { type: array, items: { type: string } }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    SavedQueryRevision:
+      type: object
+      required: [id, saved_query_id, revision_number, sql_text, created_by, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        saved_query_id: { type: string, format: uuid }
+        revision_number: { type: integer, minimum: 1 }
+        sql_text: { type: string }
+        parameters:
+          type: array
+          items: { $ref: '#/components/schemas/QueryParameter' }
+        change_note: { type: string, nullable: true }
+        created_by: { type: string, format: uuid }
+        created_at: { type: string, format: date-time }
+
+    SavedQueryPage:
+      type: object
+      required: [items, has_more]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/SavedQuery' }
+        next_cursor: { type: string, nullable: true }
+        has_more: { type: boolean }
+
+    AccessPolicy:
+      type: object
+      required: [id, tenant_id, datasource_id, priority, enabled]
+      properties:
+        id: { type: string, format: uuid }
+        tenant_id: { type: string, format: uuid }
+        datasource_id: { type: string, format: uuid }
+        subject_role: { type: string, nullable: true }
+        row_predicate: { type: string, nullable: true }
+        column_allowlist:
+          type: array
+          items: { type: string }
+          nullable: true
+        column_denylist:
+          type: array
+          items: { type: string }
+          nullable: true
+        priority: { type: integer }
+        enabled: { type: boolean }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    CreateAccessPolicyRequest:
+      type: object
+      required: [datasource_id, priority]
+      properties:
+        datasource_id: { type: string, format: uuid }
+        subject_role: { type: string }
+        row_predicate: { type: string }
+        column_allowlist: { type: array, items: { type: string } }
+        column_denylist: { type: array, items: { type: string } }
+        priority: { type: integer, minimum: 0, maximum: 1000 }
+        enabled: { type: boolean, default: true }
+
+    UpdateAccessPolicyRequest:
+      type: object
+      properties:
+        row_predicate: { type: string }
+        column_allowlist: { type: array, items: { type: string } }
+        column_denylist: { type: array, items: { type: string } }
+        priority: { type: integer, minimum: 0, maximum: 1000 }
+        enabled: { type: boolean }
+
+    AuditLogPage:
+      type: object
+      required: [items, has_more]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/AuditLogEntry' }
+        next_cursor: { type: string, nullable: true }
+        has_more: { type: boolean }
+
+    AuditLogEntry:
+      type: object
+      required: [id, tenant_id, action, outcome, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        tenant_id: { type: string, format: uuid }
+        actor_user_id: { type: string, format: uuid, nullable: true }
+        action: { type: string }
+        resource_type: { type: string, nullable: true }
+        resource_id: { type: string, format: uuid, nullable: true }
+        outcome: { type: string, enum: [success, denied, failed] }
+        details: { type: object, additionalProperties: true }
+        correlation_id: { type: string, format: uuid, nullable: true }
+        created_at: { type: string, format: date-time }

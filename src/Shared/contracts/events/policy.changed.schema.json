@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.querypilot.example/v1/policy.changed.json",
+  "title": "Access Policy Changed",
+  "type": "object",
+  "required": ["policy_id", "datasource_id", "change", "actor_user_id", "policy_snapshot"],
+  "properties": {
+    "policy_id": { "type": "string", "format": "uuid" },
+    "datasource_id": { "type": "string", "format": "uuid" },
+    "change": { "type": "string", "enum": ["created", "updated", "deleted"] },
+    "actor_user_id": { "type": "string", "format": "uuid" },
+    "policy_snapshot": { "type": "object", "additionalProperties": true }
+  },
+  "additionalProperties": false
+}

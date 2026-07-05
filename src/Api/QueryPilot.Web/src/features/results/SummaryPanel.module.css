@@ -1,0 +1,20 @@
+.root {
+  background: rgb(var(--qp-bg-elev));
+  border: 1px solid rgb(var(--qp-border));
+  border-radius: var(--qp-radius);
+  padding: 1rem;
+}
+
+.citations {
+  margin: 0.5rem 0 0;
+  padding-left: 1.5rem;
+}
+
+.claim {
+  font-weight: 500;
+}
+
+.ref {
+  color: rgb(var(--qp-fg-muted));
+  font-size: 0.875rem;
+}

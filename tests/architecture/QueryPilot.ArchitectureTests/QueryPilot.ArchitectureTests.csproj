@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>QueryPilot.ArchitectureTests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.10.0" />
+    <PackageReference Include="xunit" Version="2.9.0" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.0" />
+    <PackageReference Include="ArchUnitNET.xUnit" Version="0.9.0" />
+    <PackageReference Include="ArchUnitNET.Domain" Version="0.9.0" />
+    <PackageReference Include="ArchUnitNET.NUnit" Version="0.9.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Api\QueryPilot.Api\QueryPilot.Api.csproj" />
+    <ProjectReference Include="..\..\src\Application\QueryPilot.Application\QueryPilot.Application.csproj" />
+    <ProjectReference Include="..\..\src\Domain\QueryPilot.Domain\QueryPilot.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Infrastructure\QueryPilot.Infrastructure\QueryPilot.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Execution\QueryPilot.Execution\QueryPilot.Execution.csproj" />
+  </ItemGroup>
+
+</Project>

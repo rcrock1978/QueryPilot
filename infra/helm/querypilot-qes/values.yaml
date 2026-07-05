@@ -1,0 +1,3 @@
+image:
+  repository: querypilotacr.azurecr.io/querypilot-qes
+  tag: 0.1.0

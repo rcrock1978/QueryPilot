@@ -1,0 +1,5 @@
+# Python (ruff + mypy) — see src/AI/QueryPilot.Agent/pyproject.toml
+# JavaScript/TypeScript (ESLint + Prettier) — see src/Api/QueryPilot.Web/
+
+[tool.rust]
+# Reserved for future Rust components

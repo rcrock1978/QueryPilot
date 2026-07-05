@@ -1,0 +1,62 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: querypilot-api
+spec:
+  replicas: 5
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app: querypilot-api
+  strategy:
+    canary:
+      canaryService: querypilot-api-canary
+      stableService: querypilot-api
+      steps:
+        - setWeight: 5
+        - pause: { duration: 5m }
+        - setWeight: 25
+        - pause: { duration: 5m }
+        - setWeight: 50
+        - pause: { duration: 10m }
+        - setWeight: 100
+      analysis:
+        templates:
+          - templateName: querypilot-error-budget
+        startingStep: 2
+        args:
+          - name: service-name
+            value: querypilot-api
+  template:
+    metadata:
+      labels:
+        app: querypilot-api
+    spec:
+      containers:
+        - name: api
+          image: querypilotacr.azurecr.io/querypilot-api:latest
+          ports: [{ name: http, containerPort: 8080 }]
+          readinessProbe:
+            httpGet: { path: /ready, port: http }
+          livenessProbe:
+            httpGet: { path: /health, port: http }
+---
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: querypilot-error-budget
+spec:
+  args:
+    - name: service-name
+  metrics:
+    - name: error-rate
+      interval: 60s
+      count: 5
+      successCondition: result[0] < 0.01
+      failureLimit: 2
+      provider:
+        prometheus:
+          address: http://prometheus.monitoring.svc:9090
+          query: |
+            sum(rate(http_requests_total{job="{{args.service-name}}",code=~"5.."}[5m]))
+              / sum(rate(http_requests_total{job="{{args.service-name}}"}[5m]))

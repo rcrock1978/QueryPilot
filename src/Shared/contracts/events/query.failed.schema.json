@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.querypilot.example/v1/query.failed.json",
+  "title": "Query Failed",
+  "type": "object",
+  "required": ["query_request_id", "datasource_id", "user_id", "error_code"],
+  "properties": {
+    "query_request_id": { "type": "string", "format": "uuid" },
+    "datasource_id": { "type": "string", "format": "uuid" },
+    "user_id": { "type": "string", "format": "uuid" },
+    "error_code": { "type": "string" },
+    "error_message": { "type": "string" }
+  },
+  "additionalProperties": false
+}

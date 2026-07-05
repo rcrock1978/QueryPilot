@@ -1,0 +1,6 @@
+apiVersion: v2
+name: querypilot-agent
+description: QueryPilot Python NL-to-SQL agent service
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

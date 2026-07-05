@@ -1,0 +1,46 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.list {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.5rem 1rem;
+  margin: 0;
+}
+
+.list dt {
+  font-weight: 600;
+  color: rgb(var(--qp-fg-muted));
+}
+
+.list dd {
+  margin: 0;
+}
+
+.passed {
+  color: rgb(var(--qp-success));
+  font-weight: 600;
+}
+
+.failed {
+  color: rgb(var(--qp-danger));
+  font-weight: 600;
+}
+
+.error {
+  color: rgb(var(--qp-danger));
+  margin: 0;
+}
+
+pre {
+  background: rgb(var(--qp-bg));
+  padding: 0.5rem;
+  border: 1px solid rgb(var(--qp-border));
+  border-radius: var(--qp-radius);
+  overflow-x: auto;
+  font-size: 0.8125rem;
+}

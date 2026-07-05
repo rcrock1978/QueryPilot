@@ -1,0 +1,12 @@
+# Patterns excluded from packaged Helm chart
+.git/
+.gitignore
+.github/
+.vscode/
+.idea/
+*.md
+!templates/**/*.md
+*.tgz
+.DS_Store
+*.swp
+*.tmp

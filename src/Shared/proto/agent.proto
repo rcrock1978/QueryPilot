@@ -1,0 +1,109 @@
+// QueryPilot Agent Service (v1)
+//
+// Internal contract between the .NET API gateway and the Python AI service.
+// See specs/001-nl2sql-copilot/contracts/agent.md for the normative spec.
+
+syntax = "proto3";
+
+package querypilot.agent.v1;
+
+option csharp_namespace = "QueryPilot.Agent.V1";
+option go_package = "github.com/querypilot/agent/v1";
+
+import "google/protobuf/struct.proto";
+
+service Agent {
+  rpc Generate(GenerateRequest) returns (GenerateResponse);
+  rpc Clarify(ClarifyRequest) returns (GenerateResponse);
+  rpc Validate(ValidateRequest) returns (ValidateResponse);
+  rpc Explain(ExplainRequest) returns (ExplainResponse);
+}
+
+message ClarificationAnswer {
+  string disambiguation_id = 1;
+  string selected_option_key = 2;
+}
+
+message GenerateRequest {
+  string tenant_id = 1;
+  string user_id = 2;
+  string datasource_id = 3;
+  string question = 4;
+  string conversation_id = 5;
+  string idempotency_key = 6;
+  string correlation_id = 7;
+  repeated ClarificationAnswer prior_clarifications = 8;
+}
+
+message GenerateResponse {
+  oneof result {
+    Generated generated = 1;
+    Clarifying clarifying = 2;
+    Failed failed = 3;
+  }
+}
+
+message Generated {
+  string sql_text = 1;
+  string explanation = 2;
+  double confidence = 3;
+  repeated Citation citations = 4;
+  string validation_status = 5;
+  repeated string validation_reasons = 6;
+}
+
+message Clarifying {
+  string question = 1;
+  repeated Option options = 2;
+  repeated Interpretation candidate_interpretations = 3;
+}
+
+message Failed {
+  string code = 1;
+  string message = 2;
+}
+
+message Citation {
+  string table = 1;
+  string column = 2;
+  string row_id = 3;
+}
+
+message Option {
+  string key = 1;
+  string label = 2;
+  string rationale = 3;
+}
+
+message Interpretation {
+  string key = 1;
+  string sql_preview = 2;
+  double confidence = 3;
+}
+
+message ValidateRequest {
+  string tenant_id = 1;
+  string datasource_id = 2;
+  string sql_text = 3;
+}
+
+message ValidateResponse {
+  string status = 1;
+  repeated string reasons = 2;
+  int32 estimated_row_count = 3;
+  double estimated_cost_usd = 4;
+  string dry_run_explain_plan = 5;
+}
+
+message ExplainRequest {
+  string tenant_id = 1;
+  repeated string columns = 2;
+  repeated google.protobuf.Struct rows = 3;
+  string chart_hint_json = 4;
+}
+
+message ExplainResponse {
+  string summary = 1;
+  repeated Citation citations = 2;
+  string chart_hint_json = 3;
+}

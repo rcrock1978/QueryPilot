@@ -1,0 +1,11 @@
+image:
+  repository: querypilotacr.azurecr.io/querypilot-api
+  tag: 0.1.0
+
+ingress:
+  enabled: true
+  className: nginx
+  host: api.querypilot.example
+
+podDisruptionBudget:
+  minAvailable: 2

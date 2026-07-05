@@ -1,0 +1,53 @@
+.shell {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-height: 100vh;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+  padding: 0.75rem 1.5rem;
+  background: rgb(var(--qp-bg-elev));
+  border-bottom: 1px solid rgb(var(--qp-border));
+  box-shadow: var(--qp-shadow-sm);
+}
+
+.brand {
+  font-weight: 600;
+  font-size: 1.125rem;
+  letter-spacing: -0.01em;
+}
+
+.nav {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.navLink {
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--qp-radius);
+  color: rgb(var(--qp-fg-muted));
+  text-decoration: none;
+  font-weight: 500;
+  font-size: 0.875rem;
+  transition: background 100ms ease, color 100ms ease;
+}
+
+.navLink:hover {
+  background: rgb(var(--qp-bg));
+  color: rgb(var(--qp-fg));
+}
+
+.active {
+  background: rgb(var(--qp-accent) / 0.12);
+  color: rgb(var(--qp-accent));
+}
+
+.main {
+  padding: 1.5rem;
+  max-width: 1280px;
+  width: 100%;
+  margin: 0 auto;
+}

@@ -1,0 +1,25 @@
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.table th,
+.table td {
+  border-bottom: 1px solid rgb(var(--qp-border));
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+}
+
+.table th {
+  background: rgb(var(--qp-bg-elev));
+  font-weight: 600;
+}
+
+.success {
+  color: rgb(var(--qp-success));
+}
+
+.failure {
+  color: rgb(var(--qp-danger));
+}

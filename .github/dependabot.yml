@@ -1,0 +1,25 @@
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 10
+    labels: [dependencies, security]
+  - package-ecosystem: npm
+    directory: /src/Api/QueryPilot.Web
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 10
+    labels: [dependencies, security]
+  - package-ecosystem: pip
+    directory: /src/AI/QueryPilot.Agent
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 10
+    labels: [dependencies, security]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    labels: [dependencies, ci]

@@ -1,0 +1,49 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.meta {
+  margin: 0;
+  color: rgb(var(--qp-fg-muted));
+  font-size: 0.875rem;
+}
+
+.error {
+  color: rgb(var(--qp-danger));
+  margin: 0;
+}
+
+.scroll {
+  overflow-x: auto;
+  border: 1px solid rgb(var(--qp-border));
+  border-radius: var(--qp-radius);
+  max-height: 480px;
+  overflow-y: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+th,
+td {
+  text-align: left;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid rgb(var(--qp-border));
+}
+
+th {
+  background: rgb(var(--qp-bg-elev));
+  position: sticky;
+  top: 0;
+  font-weight: 600;
+}
+
+tbody tr:nth-child(even) {
+  background: rgb(var(--qp-bg) / 0.5);
+}

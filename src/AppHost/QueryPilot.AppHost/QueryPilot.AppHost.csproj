@@ -1,0 +1,23 @@
+<Project Sdk="Aspire.AppHost.Sdk/10.0.0">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsAspireHost>true</IsAspireHost>
+    <UserSecretsId>querypilot-apphost</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.AppHost" Version="10.0.0" />
+    <PackageReference Include="Aspire.Hosting.PostgreSQL" Version="10.0.0" />
+    <PackageReference Include="Aspire.Hosting.Redis" Version="10.0.0" />
+    <PackageReference Include="Aspire.Hosting.ServiceBus" Version="10.0.0" />
+    <PackageReference Include="CommunityToolkit.Aspire.Hosting.Vault" Version="1.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Api\QueryPilot.Api\QueryPilot.Api.csproj" />
+  </ItemGroup>
+
+</Project>

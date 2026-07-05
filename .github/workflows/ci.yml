@@ -1,0 +1,202 @@
+name: ci
+
+on:
+  push:
+    branches: [main, 'feature/**']
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: read
+  id-token: write
+  security-events: write
+
+env:
+  DOTNET_VERSION: '10.0.x'
+  PYTHON_VERSION: '3.12'
+  NODE_VERSION: '20'
+  COVERAGE_MIN_LINES: 80
+  COVERAGE_MIN_BRANCHES: 70
+
+jobs:
+  lint:
+    name: Lint & format
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: ${{ env.DOTNET_VERSION }} }
+      - run: dotnet format --verify-no-changes --no-restore
+      - uses: actions/setup-python@v5
+        with: { python-version: ${{ env.PYTHON_VERSION }} }
+      - uses: astral-sh/ruff-action@v1
+        with: { src: src/AI }
+      - run: pipx run mypy src/AI
+      - uses: actions/setup-node@v4
+        with: { node-version: ${{ env.NODE_VERSION }} }
+      - run: |
+          cd src/Api/QueryPilot.Web
+          npm ci
+          npm run lint
+          npm run format -- --check
+
+  unit:
+    name: Unit tests
+    needs: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: ${{ env.DOTNET_VERSION }} }
+      - run: dotnet test tests/unit --nologo --verbosity normal --collect:"XPlat Code Coverage"
+      - uses: actions/setup-python@v5
+        with: { python-version: ${{ env.PYTHON_VERSION }} }
+      - run: |
+          cd src/AI/QueryPilot.Agent
+          pip install -e '.[dev]'
+          pytest -m "not integration and not eval" --cov=querypilot_agent --cov-report=xml
+
+  contract:
+    name: Contract tests
+    needs: lint
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: ${{ env.PYTHON_VERSION }} }
+      - run: pip install schemathesis
+      - run: schemathesis run src/Api/QueryPilot.Api/openapi.yaml --checks all
+      - uses: ajv-validator/ajv-cli@v5
+        with:
+          files: src/Shared/contracts/events/*.schema.json
+          ajv-args: --spec=draft2020
+
+  integration:
+    name: Integration tests
+    needs: [unit, contract]
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env: { POSTGRES_PASSWORD: postgres }
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 10s --health-timeout 5s --health-retries 5
+      redis:
+        image: redis:7
+        ports: ['6379:6379']
+        options: --health-cmd "redis-cli ping" --health-interval 10s --health-timeout 5s --health-retries 5
+    env:
+      QP_TEST_POSTGRES: Host=localhost;Database=querypilot_test;Username=postgres;Password=postgres
+      QP_TEST_REDIS: localhost:6379
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: ${{ env.DOTNET_VERSION }} }
+      - run: dotnet test tests/integration --nologo --logger trx --logger "console;verbosity=normal"
+      - uses: actions/setup-python@v5
+        with: { python-version: ${{ env.PYTHON_VERSION }} }
+      - run: |
+          cd src/AI/QueryPilot.Agent
+          pip install -e '.[dev]'
+          pytest -m integration
+
+  architecture:
+    name: Architecture (ArchUnitNET)
+    needs: unit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: ${{ env.DOTNET_VERSION }} }
+      - run: dotnet test tests/architecture --nologo --logger "console;verbosity=normal"
+
+  ai-eval:
+    name: AI evaluation
+    needs: integration
+    runs-on: ubuntu-latest
+    env:
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: ${{ env.PYTHON_VERSION }} }
+      - run: |
+          cd src/AI/QueryPilot.Agent
+          pip install -e '.[dev]'
+      - run: |
+          pytest tests/eval -m eval \
+            --bird-subset=tests/ai-eval/bird_subset.jsonl \
+            --thresholds=.specify/quality/ai-eval-thresholds.yml
+
+  security:
+    name: Security (SAST/SCA/secrets)
+    needs: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: CodeQL
+        uses: github/codeql-action/init@v3
+        with: { languages: csharp, python, javascript }
+      - uses: github/codeql-action/analyze@v3
+        with: { category: "/language:csharp" }
+      - uses: github/codeql-action/analyze@v3
+        with: { category: "/language:python" }
+      - uses: github/codeql-action/analyze@v3
+        with: { category: "/language:javascript" }
+      - name: Trivy
+        uses: aquasecurity/trivy-action@master
+        with: { scan-type: 'fs', scan-ref: '.', severity: 'CRITICAL,HIGH', exit-code: '1' }
+      - name: gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: SBOM
+        uses: anchore/sbom-action@v0
+        with: { format: cyclonedx-json, artifact-name: querypilot.sbom.json }
+
+  tenant-isolation:
+    name: Tenant isolation tests
+    needs: integration
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env: { POSTGRES_PASSWORD: postgres }
+        ports: ['5432:5432']
+    env:
+      QP_TEST_POSTGRES: Host=localhost;Database=querypilot_test;Username=postgres;Password=postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: ${{ env.DOTNET_VERSION }} }
+      - run: dotnet test tests/integration/QueryPilot.TenantIsolationTests --nologo
+
+  build:
+    name: Build artefacts
+    needs: [unit, contract, integration, architecture, security, tenant-isolation, ai-eval]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: ${{ env.DOTNET_VERSION }} }
+      - run: dotnet build QueryPilot.sln -c Release
+      - uses: actions/setup-node@v4
+        with: { node-version: ${{ env.NODE_VERSION }} }
+      - run: |
+          cd src/Api/QueryPilot.Web
+          npm ci
+          npm run build
+      - uses: actions/upload-artifact@v4
+        with: { name: web-dist, path: src/Api/QueryPilot.Web/dist }
