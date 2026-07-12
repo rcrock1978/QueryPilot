@@ -39,7 +39,7 @@
     "@types/d3-scale": "^4.0.0",
     "@types/d3-shape": "^3.2.0",
     "@vitejs/plugin-react": "^4.3.0",
-    "typescript": "^5.5.0",
+    "typescript": "^7.0.2",
     "vite": "^5.4.0",
     "@types/node": "^20.14.0",
     "vitest": "^2.0.0",
